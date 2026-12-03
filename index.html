@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#1a73e8" />
+  <title>GroceryShopping</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --primary: #1a73e8;
+      --primary-dark: #1557b0;
+      --success: #0d904f;
+      --warning: #f9ab00;
+      --danger: #d93025;
+      --bg: #f8f9fa;
+      --card: #ffffff;
+      --text: #202124;
+      --text-secondary: #5f6368;
+      --border: #dadce0;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.12);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 80px;
+    }
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 16px 20px;
+      padding-top: max(16px, env(safe-area-inset-top));
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { font-size: 1.25rem; font-weight: 600; }
+    .back-btn {
+      background: none; border: none; color: white; font-size: 1.4rem;
+      padding: 4px 8px; cursor: pointer; margin-right: 8px;
+    }
+    main { padding: 16px; max-width: 600px; margin: 0 auto; }
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .card h3 { font-size: 1rem; margin-bottom: 8px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge-pending { background: #fef7e0; color: #b06000; }
+    .badge-done { background: #e6f4ea; color: #0d904f; }
+    .badge-low { background: #fce8e6; color: #d93025; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: 6px; padding: 12px 20px; border: none; border-radius: 8px;
+      font-size: 1rem; font-weight: 500; cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:active { background: var(--primary-dark); }
+    .btn-success { background: var(--success); color: white; }
+    .btn-outline {
+      background: white; color: var(--primary);
+      border: 1.5px solid var(--primary);
+    }
+    .btn-block { width: 100%; }
+    .btn-sm { padding: 8px 14px; font-size: 0.9rem; }
+    nav.bottom {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: white; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around;
+      padding: 8px 0; padding-bottom: max(8px, env(safe-area-inset-bottom));
+      z-index: 100;
+    }
+    nav.bottom button {
+      background: none; border: none; display: flex; flex-direction: column;
+      align-items: center; font-size: 0.7rem; color: var(--text-secondary);
+      padding: 4px 12px; cursor: pointer;
+    }
+    nav.bottom button.active { color: var(--primary); }
+    nav.bottom button span.icon { font-size: 1.4rem; margin-bottom: 2px; }
+    textarea, input, select {
+      width: 100%; padding: 12px; border: 1.5px solid var(--border);
+      border-radius: 8px; font-size: 1rem; margin-bottom: 12px;
+      font-family: inherit;
+    }
+    textarea { min-height: 120px; resize: vertical; }
+    label { display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 4px; color: var(--text-secondary); }
+    .item-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 0; border-bottom: 1px solid #f0f0f0;
+    }
+    .item-row:last-child { border-bottom: none; }
+    .item-name { font-weight: 500; }
+    .item-meta { font-size: 0.85rem; color: var(--text-secondary); }
+    .empty { text-align: center; padding: 40px 20px; color: var(--text-secondary); }
+    .section-title {
+      font-size: 0.8rem; font-weight: 600; color: var(--text-secondary);
+      text-transform: uppercase; letter-spacing: 0.5px;
+      margin: 20px 0 8px;
+    }
+    .alert-card { border-left: 4px solid var(--warning); background: #fef7e0; }
+    .loading { text-align: center; padding: 40px; color: var(--text-secondary); }
+    .error-box {
+      background: #fce8e6; color: #d93025; padding: 12px; border-radius: 8px;
+      margin-bottom: 12px; font-size: 0.9rem;
+    }
+    .mt-8 { margin-top: 8px; }
+    .mt-16 { margin-top: 16px; }
+    .mb-8 { margin-bottom: 8px; }
+    .text-sm { font-size: 0.85rem; }
+    .text-secondary { color: var(--text-secondary); }
+    .text-center { text-align: center; }
+  </style>
+</head>
+<body>
+  <div id="app"><div class="loading">Loading GroceryShopping…</div></div>
+
+  <script>
+    // ========== SUPABASE CONFIG ==========
+    const SUPABASE_URL = 'https://zizgtlobxddyeaypumne.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_ZRXIsp9ehbiyTAPPl5u56A_ffnKjnsS';
+
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // ========== STATE ==========
+    let currentPage = 'home';
+    let currentRequestId = null;
+    let cache = { requests: [], inventory: [], loading: true, error: null };
+
+    // ========== HELPERS ==========
+    function navigate(page, id = null) {
+      currentPage = page;
+      currentRequestId = id;
+      render();
+      window.scrollTo(0, 0);
+    }
+
+    function formatDate(d) {
+      if (!d) return '';
+      return new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+    }
+
+    function parseListText(text) {
+      const lines = text.split(/[\n,]+/).map(l => l.trim()).filter(Boolean);
+      return lines.map(line => {
+        const match = line.match(/^(\d+(?:\.\d+)?)\s*(kg|g|ltr|ml|pkt|pack|bunch|box|bottle|pcs?|x)?\s*(.+)$/i)
+                   || line.match(/^(.+?)\s+(\d+(?:\.\d+)?)\s*(kg|g|ltr|ml|pkt|pack|bunch|box|bottle|pcs?)?$/i);
+        if (match) {
+          if (/^\d/.test(line)) {
+            return { name: match[3].trim(), quantity: parseFloat(match[1]), unit: match[2] || null };
+          }
+          return { name: match[1].trim(), quantity: parseFloat(match[2]), unit: match[3] || null };
+        }
+        return { name: line, quantity: null, unit: null };
+      });
+    }
+
+    // ========== DATA LAYER (Supabase) ==========
+    async function loadAll() {
+      cache.loading = true;
+      cache.error = null;
+      render();
+      try {
+        const [reqRes, itemRes] = await Promise.all([
+          supabase.from('shopping_requests').select('*, request_items(*)').order('created_at', { ascending: false }),
+          supabase.from('items').select('*').order('name')
+        ]);
+        if (reqRes.error) throw reqRes.error;
+        if (itemRes.error) throw itemRes.error;
+
+        cache.requests = (reqRes.data || []).map(r => ({
+          id: r.id,
+          status: r.status,
+          notes: r.notes,
+          created_at: r.created_at,
+          completed_at: r.completed_at,
+          items: (r.request_items || []).map(i => ({
+            name: i.name,
+            quantity: i.quantity,
+            unit: i.unit,
+            notes: i.notes
+          }))
+        }));
+        cache.inventory = itemRes.data || [];
+      } catch (err) {
+        console.error(err);
+        cache.error = err.message || 'Failed to load data';
+      }
+      cache.loading = false;
+      render();
+    }
+
+    async function createRequest(text) {
+      const items = parseListText(text);
+      if (!items.length) { alert('No items found'); return; }
+
+      try {
+        const { data: req, error: reqErr } = await supabase
+          .from('shopping_requests')
+          .insert({ status: 'Pending', notes: text })
+          .select()
+          .single();
+        if (reqErr) throw reqErr;
+
+        const rows = items.map(i => ({
+          request_id: req.id,
+          name: i.name,
+          quantity: i.quantity,
+          unit: i.unit
+        }));
+        const { error: itemsErr } = await supabase.from('request_items').insert(rows);
+        if (itemsErr) throw itemsErr;
+
+        await loadAll();
+        navigate('request-detail', req.id);
+      } catch (err) {
+        alert('Error creating request: ' + (err.message || err));
+      }
+    }
+
+    async function markRequestDone(id) {
+      try {
+        const req = cache.requests.find(r => r.id === id);
+        if (!req) return;
+
+        const { error: upErr } = await supabase
+          .from('shopping_requests')
+          .update({ status: 'Done', completed_at: new Date().toISOString() })
+          .eq('id', id);
+        if (upErr) throw upErr;
+
+        for (const ri of req.items) {
+          const existing = cache.inventory.find(i => i.name.toLowerCase() === ri.name.toLowerCase());
+          if (existing) {
+            await supabase.from('items')
+              .update({
+                quantity: (existing.quantity || 0) + (ri.quantity || 1),
+                updated_at: new Date().toISOString()
+              })
+              .eq('id', existing.id);
+          } else {
+            await supabase.from('items').insert({
+              name: ri.name,
+              quantity: ri.quantity || 1,
+              unit: ri.unit || '',
+              location: 'Pantry'
+            });
+          }
+        }
+
+        await loadAll();
+        navigate('requests');
+      } catch (err) {
+        alert('Error: ' + (err.message || err));
+      }
+    }
+
+    async function addInventoryItem(name, qty, unit, location) {
+      try {
+        const existing = cache.inventory.find(i => i.name.toLowerCase() === name.toLowerCase());
+        if (existing) {
+          await supabase.from('items')
+            .update({
+              quantity: (existing.quantity || 0) + (parseFloat(qty) || 1),
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', existing.id);
+        } else {
+          await supabase.from('items').insert({
+            name,
+            quantity: parseFloat(qty) || 1,
+            unit: unit || '',
+            location: location || 'Pantry'
+          });
+        }
+        await loadAll();
+        navigate('inventory');
+      } catch (err) {
+        alert('Error: ' + (err.message || err));
+      }
+    }
+
+    async function deleteRequest(id) {
+      if (!confirm('Delete this request?')) return;
+      try {
+        await supabase.from('request_items').delete().eq('request_id', id);
+        await supabase.from('shopping_requests').delete().eq('id', id);
+        await loadAll();
+        navigate('requests');
+      } catch (err) {
+        alert('Error: ' + (err.message || err));
+      }
+    }
+
+    async function markAllPendingDone() {
+      if (!confirm('Mark all pending requests as Done and update inventory?')) return;
+      const pending = cache.requests.filter(r => r.status === 'Pending');
+      for (const r of pending) {
+        await markRequestDone(r.id);
+      }
+    }
+
+    // ========== RENDER ==========
+    function render() {
+      const app = document.getElementById('app');
+      if (cache.loading) {
+        app.innerHTML = '<div class="loading">Loading…</div>';
+        return;
+      }
+
+      let html = '';
+      if (currentPage === 'home') html = renderHome();
+      else if (currentPage === 'requests') html = renderRequests();
+      else if (currentPage === 'new-request') html = renderNewRequest();
+      else if (currentPage === 'request-detail') html = renderRequestDetail();
+      else if (currentPage === 'inventory') html = renderInventory();
+      else if (currentPage === 'add-item') html = renderAddItem();
+      else if (currentPage === 'im-shopping') html = renderImShopping();
+      else if (currentPage === 'alerts') html = renderAlerts();
+
+      app.innerHTML = html + renderBottomNav();
+    }
+
+    function renderBottomNav() {
+      const items = [
+        { id: 'home', icon: '🏠', label: 'Home' },
+        { id: 'requests', icon: '🛒', label: 'Requests' },
+        { id: 'inventory', icon: '📦', label: 'Inventory' },
+        { id: 'im-shopping', icon: '🛍️', label: 'Shopping' },
+        { id: 'alerts', icon: '🔔', label: 'Alerts' }
+      ];
+      return `
+        <nav class="bottom">
+          ${items.map(i => `
+            <button class="${currentPage === i.id || (['request-detail','new-request'].includes(currentPage) && i.id === 'requests') || (currentPage === 'add-item' && i.id === 'inventory') ? 'active' : ''}"
+              onclick="navigate('${i.id}')">
+              <span class="icon">${i.icon}</span>${i.label}
+            </button>
+          `).join('')}
+        </nav>`;
+    }
+
+    function renderHome() {
+      const pending = cache.requests.filter(r => r.status === 'Pending');
+      const lowItems = cache.inventory.filter(i => (i.quantity || 0) <= 1);
+      return `
+        <header><h1>GroceryShopping</h1></header>
+        <main>
+          ${cache.error ? `<div class="error-box">${cache.error}</div>` : ''}
+          <div class="section-title">Pending Requests</div>
+          ${pending.length === 0 ? '<div class="card empty">No pending requests</div>' :
+            pending.slice(0,3).map(r => `
+              <div class="card" onclick="navigate('request-detail','${r.id}')" style="cursor:pointer">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <h3>${r.items.length} item${r.items.length > 1 ? 's' : ''}</h3>
+                  <span class="badge badge-pending">Pending</span>
+                </div>
+                <div class="item-meta">${r.items.slice(0,4).map(i=>i.name).join(', ')}${r.items.length>4?'…':''}</div>
+                <div class="item-meta mt-8">${formatDate(r.created_at)}</div>
+              </div>`).join('')}
+          ${pending.length > 3 ? `<button class="btn btn-outline btn-block" onclick="navigate('requests')">View all</button>` : ''}
+
+          <div class="section-title">Running Low</div>
+          ${lowItems.length === 0 ? '<div class="card empty">Nothing running low</div>' :
+            lowItems.slice(0,5).map(i => `
+              <div class="card">
+                <div class="item-row" style="border:none;padding:0">
+                  <div><div class="item-name">${i.name}</div>
+                  <div class="item-meta">${i.quantity||0} ${i.unit||''} · ${i.location}</div></div>
+                  <span class="badge badge-low">Low</span>
+                </div>
+              </div>`).join('')}
+          <button class="btn btn-primary btn-block mt-16" onclick="navigate('new-request')">+ New Request</button>
+        </main>`;
+    }
+
+    function renderRequests() {
+      const pending = cache.requests.filter(r => r.status === 'Pending');
+      const done = cache.requests.filter(r => r.status === 'Done');
+      return `
+        <header><h1>Requests</h1></header>
+        <main>
+          <button class="btn btn-primary btn-block mb-8" onclick="navigate('new-request')">+ New Request</button>
+          <div class="section-title">Pending (${pending.length})</div>
+          ${pending.length === 0 ? '<div class="card empty">No pending requests</div>' :
+            pending.map(r => `
+              <div class="card" onclick="navigate('request-detail','${r.id}')" style="cursor:pointer">
+                <div style="display:flex;justify-content:space-between">
+                  <h3>${r.items.map(i=>i.name).slice(0,3).join(', ')}${r.items.length>3?'…':''}</h3>
+                  <span class="badge badge-pending">Pending</span>
+                </div>
+                <div class="item-meta">${r.items.length} items · ${formatDate(r.created_at)}</div>
+              </div>`).join('')}
+          <div class="section-title">Done (${done.length})</div>
+          ${done.length === 0 ? '<div class="card empty">No completed requests yet</div>' :
+            done.slice(0,10).map(r => `
+              <div class="card" onclick="navigate('request-detail','${r.id}')" style="cursor:pointer">
+                <div style="display:flex;justify-content:space-between">
+                  <h3>${r.items.map(i=>i.name).slice(0,3).join(', ')}${r.items.length>3?'…':''}</h3>
+                  <span class="badge badge-done">Done</span>
+                </div>
+                <div class="item-meta">${formatDate(r.completed_at || r.created_at)}</div>
+              </div>`).join('')}
+        </main>`;
+    }
+
+    function renderNewRequest() {
+      return `
+        <header>
+          <button class="back-btn" onclick="navigate('requests')">←</button>
+          <h1>New Request</h1><span></span>
+        </header>
+        <main>
+          <div class="card">
+            <label>Paste or type your grocery list</label>
+            <textarea id="listInput" placeholder="સરગવો&#10;મમરા&#10;2 kg આદુ&#10;દૂધ 2 બોટલ&#10;Paneer&#10;Tomato 1 kg"></textarea>
+            <p class="text-sm text-secondary mb-8">Supports Gujarati, English or mixed. One item per line is best.</p>
+            <button class="btn btn-primary btn-block" onclick="submitNewRequest()">Create Request</button>
+          </div>
+        </main>`;
+    }
+
+    function submitNewRequest() {
+      const text = document.getElementById('listInput').value.trim();
+      if (!text) { alert('Please enter some items'); return; }
+      createRequest(text);
+    }
+
+    function renderRequestDetail() {
+      const req = cache.requests.find(r => r.id === currentRequestId);
+      if (!req) return `<main><div class="empty">Request not found</div></main>`;
+      return `
+        <header>
+          <button class="back-btn" onclick="navigate('requests')">←</button>
+          <h1>Request</h1><span></span>
+        </header>
+        <main>
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center" class="mb-8">
+              <span class="badge ${req.status==='Pending'?'badge-pending':'badge-done'}">${req.status}</span>
+              <span class="item-meta">${formatDate(req.created_at)}</span>
+            </div>
+            ${req.items.map(i => `
+              <div class="item-row">
+                <div class="item-name">${i.name}</div>
+                <div class="item-meta">${i.quantity ? i.quantity + ' ' + (i.unit||'') : ''}</div>
+              </div>`).join('')}
+          </div>
+          ${req.status === 'Pending' ? `
+            <button class="btn btn-success btn-block mt-8" onclick="markRequestDone('${req.id}')">
+              ✓ Mark as Done (Bought)
+            </button>` : ''}
+          <button class="btn btn-outline btn-block mt-8" onclick="deleteRequest('${req.id}')">Delete Request</button>
+        </main>`;
+    }
+
+    function renderInventory() {
+      const byLoc = { Fridge: [], Freezer: [], Pantry: [] };
+      cache.inventory.forEach(i => {
+        const loc = i.location || 'Pantry';
+        (byLoc[loc] || byLoc.Pantry).push(i);
+      });
+      return `
+        <header><h1>Inventory</h1></header>
+        <main>
+          <button class="btn btn-primary btn-block mb-8" onclick="navigate('add-item')">+ Add Item</button>
+          ${['Fridge','Freezer','Pantry'].map(loc => `
+            <div class="section-title">${loc} (${byLoc[loc].length})</div>
+            ${byLoc[loc].length === 0 ? '<div class="card empty">Empty</div>' :
+              byLoc[loc].map(i => `
+                <div class="card">
+                  <div class="item-row" style="border:none;padding:0">
+                    <div>
+                      <div class="item-name">${i.name}</div>
+                      <div class="item-meta">Updated ${formatDate(i.updated_at)}</div>
+                    </div>
+                    <div class="item-name">${i.quantity||0} ${i.unit||''}</div>
+                  </div>
+                </div>`).join('')}
+          `).join('')}
+        </main>`;
+    }
+
+    function renderAddItem() {
+      return `
+        <header>
+          <button class="back-btn" onclick="navigate('inventory')">←</button>
+          <h1>Add Item</h1><span></span>
+        </header>
+        <main>
+          <div class="card">
+            <label>Item name</label>
+            <input id="itemName" placeholder="e.g. Ginger / આદુ" />
+            <label>Quantity</label>
+            <input id="itemQty" type="number" value="1" />
+            <label>Unit</label>
+            <input id="itemUnit" placeholder="kg / g / packet / bunch" />
+            <label>Location</label>
+            <select id="itemLoc">
+              <option>Pantry</option>
+              <option>Fridge</option>
+              <option>Freezer</option>
+            </select>
+            <button class="btn btn-primary btn-block mt-8" onclick="submitAddItem()">Save Item</button>
+          </div>
+        </main>`;
+    }
+
+    function submitAddItem() {
+      const name = document.getElementById('itemName').value.trim();
+      const qty = document.getElementById('itemQty').value;
+      const unit = document.getElementById('itemUnit').value.trim();
+      const loc = document.getElementById('itemLoc').value;
+      if (!name) { alert('Please enter item name'); return; }
+      addInventoryItem(name, qty, unit, loc);
+    }
+
+    function renderImShopping() {
+      const pending = cache.requests.filter(r => r.status === 'Pending');
+      const merged = {};
+      pending.forEach(r => r.items.forEach(i => {
+        const key = i.name.toLowerCase();
+        if (merged[key]) {
+          if (i.quantity) merged[key].quantity = (merged[key].quantity || 0) + i.quantity;
+        } else merged[key] = { ...i };
+      }));
+      const list = Object.values(merged);
+      return `
+        <header><h1>I'm Shopping</h1></header>
+        <main>
+          <p class="text-sm text-secondary mb-8">All pending items in one list.</p>
+          ${list.length === 0 ? '<div class="card empty">No pending items</div>' : `
+            <div class="card">
+              ${list.map(i => `
+                <div class="item-row">
+                  <label style="display:flex;align-items:center;gap:10px;margin:0;font-size:1rem;color:var(--text)">
+                    <input type="checkbox" style="width:20px;height:20px" />
+                    <span>${i.name}</span>
+                  </label>
+                  <span class="item-meta">${i.quantity ? i.quantity + ' ' + (i.unit||'') : ''}</span>
+                </div>`).join('')}
+            </div>
+            <button class="btn btn-success btn-block mt-16" onclick="markAllPendingDone()">Mark All as Done</button>
+          `}
+        </main>`;
+    }
+
+    function renderAlerts() {
+      const low = cache.inventory.filter(i => (i.quantity || 0) <= 1);
+      return `
+        <header><h1>Alerts</h1></header>
+        <main>
+          <div class="section-title">Running Low</div>
+          ${low.length === 0 ? '<div class="card empty">No alerts right now</div>' :
+            low.map(i => `
+              <div class="card alert-card">
+                <div class="item-name">${i.name}</div>
+                <div class="item-meta">Only ${i.quantity||0} ${i.unit||''} left · ${i.location}</div>
+              </div>`).join('')}
+          <p class="text-sm text-secondary mt-16 text-center">
+            Forecast & buffer alerts will appear here once usage patterns are learned.
+          </p>
+        </main>`;
+    }
+
+    // ========== INIT ==========
+    loadAll();
+  </script>
+</body>
+</html>
