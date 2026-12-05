@@ -196,7 +196,7 @@
           supabase.from('shopping_requests').select('*, request_items(*)').order('created_at', { ascending: false }),
           supabase.from('items').select('*').order('name')
         ]);
-        if (reqRes.error) throwthrow reqRes.error;
+        if (reqRes.error) throw reqRes.error;
         if (itemRes.error) throw itemRes.error;
 
         cache.requests = (reqRes.data || []).map(r => ({
@@ -265,7 +265,7 @@
           if (existing) {
             await supabase.from('items')
               .update({
-                quantity: (existinging.quantity || 0) + (ri.quantity || 1),
+                quantity: (existing.quantity || 0) + (ri.quantity || 1),
                 updated_at: new Date().toISOString()
               })
               .eq('id', existing.id);
@@ -444,7 +444,7 @@
         <main>
           <div class="card">
             <label>Paste or type your grocery list</label>
-            <textarea id="listInput" placeholder="List items here"></textarea>
+            <textarea id="listInput" placeholder="Paste list here (Gujarati or English)"></textarea>
             <p class="text-sm text-secondary mb-8">Supports Gujarati, English or mixed. One item per line is best.</p>
             <button class="btn btn-primary btn-block" onclick="submitNewRequest()">Create Request</button>
           </div>
@@ -521,11 +521,11 @@
         <main>
           <div class="card">
             <label>Item name</label>
-            <input id="itemName" placeholder="e.g. Ginger" />
+            <input id="itemName" placeholder="e.g. Ginger / આદુ" />
             <label>Quantity</label>
             <input id="itemQty" type="number" value="1" />
             <label>Unit</label>
-            <input id="itemUnit" placeholder="kg / g / packet" />
+            <input id="itemUnit" placeholder="kg / g / packet / bunch" />
             <label>Location</label>
             <select id="itemLoc">
               <option>Pantry</option>
