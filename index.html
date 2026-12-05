@@ -138,7 +138,15 @@
     const SUPABASE_URL = 'https://zizgtlobxddyeaypumne.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_ZRXIsp9ehbiyTAPPl5u56A_ffnKjnsS';
 
-    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    let supabase = null;
+
+    function initSupabase() {
+      if (!window.supabase || !window.supabase.createClient) {
+        return false;
+      }
+      supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      return true;
+    }
 
     // ========== STATE ==========
     let currentPage = 'home';
@@ -179,11 +187,16 @@
       cache.error = null;
       render();
       try {
+        if (!supabase) {
+          if (!initSupabase()) {
+            throw new Error('Supabase library not loaded. Please refresh the page.');
+          }
+        }
         const [reqRes, itemRes] = await Promise.all([
           supabase.from('shopping_requests').select('*, request_items(*)').order('created_at', { ascending: false }),
           supabase.from('items').select('*').order('name')
         ]);
-        if (reqRes.error) throw reqRes.error;
+        if (reqRes.error) throwthrow reqRes.error;
         if (itemRes.error) throw itemRes.error;
 
         cache.requests = (reqRes.data || []).map(r => ({
@@ -252,7 +265,7 @@
           if (existing) {
             await supabase.from('items')
               .update({
-                quantity: (existing.quantity || 0) + (ri.quantity || 1),
+                quantity: (existinging.quantity || 0) + (ri.quantity || 1),
                 updated_at: new Date().toISOString()
               })
               .eq('id', existing.id);
@@ -431,7 +444,7 @@
         <main>
           <div class="card">
             <label>Paste or type your grocery list</label>
-            <textarea id="listInput" placeholder="સરગવો&#10;મમરા&#10;2 kg આદુ&#10;દૂધ 2 બોટલ&#10;Paneer&#10;Tomato 1 kg"></textarea>
+            <textarea id="listInput" placeholder="List items here"></textarea>
             <p class="text-sm text-secondary mb-8">Supports Gujarati, English or mixed. One item per line is best.</p>
             <button class="btn btn-primary btn-block" onclick="submitNewRequest()">Create Request</button>
           </div>
@@ -508,11 +521,11 @@
         <main>
           <div class="card">
             <label>Item name</label>
-            <input id="itemName" placeholder="e.g. Ginger / આદુ" />
+            <input id="itemName" placeholder="e.g. Ginger" />
             <label>Quantity</label>
             <input id="itemQty" type="number" value="1" />
             <label>Unit</label>
-            <input id="itemUnit" placeholder="kg / g / packet / bunch" />
+            <input id="itemUnit" placeholder="kg / g / packet" />
             <label>Location</label>
             <select id="itemLoc">
               <option>Pantry</option>
@@ -582,7 +595,31 @@
     }
 
     // ========== INIT ==========
-    loadAll();
+    function boot() {
+      if (initSupabase()) {
+        loadAll();
+      } else {
+        let tries = 0;
+        const t = setInterval(function() {
+          tries++;
+          if (initSupabase()) {
+            clearInterval(t);
+            loadAll();
+          } else if (tries > 20) {
+            clearInterval(t);
+            cache.loading = false;
+            cache.error = 'Could not load Supabase. Check internet and refresh.';
+            render();
+          }
+        }, 250);
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', boot);
+    } else {
+      boot();
+    }
   </script>
 </body>
 </html>
