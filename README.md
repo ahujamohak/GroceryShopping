@@ -1,2 +1,7 @@
 # GroceryShopping
-Family grocery inventory and shopping list app
+
+Family grocery inventory PWA.
+
+**App:** https://ahujamohak.github.io/GroceryShopping/
+
+Static site — open index.html via GitHub Pages.
